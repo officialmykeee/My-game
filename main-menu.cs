@@ -16,11 +16,6 @@ public class MainMenu : MonoBehaviour
     [Header("Audio")]
     public AudioSource buttonSound;
 
-    [Header("Gold Button Settings")]
-    public Color normalGold = new Color32(255, 215, 0, 200);  // soft gold
-    public Color hoverGold = new Color32(255, 215, 0, 255);   // bright gold
-    public float hoverScale = 1.1f;
-
     private void Start()
     {
         // Load saved settings
@@ -40,17 +35,13 @@ public class MainMenu : MonoBehaviour
         }
 
         ShowPanel(mainMenuPanel);
-
-        // Style all menu buttons gold at startup
-        StyleButtons();
     }
 
     public void PlayGame()
     {
         PlaySound();
         Debug.Log("Loading Game Scene...");
-        // Replace "GameScene" with your actual game scene name
-        SceneManager.LoadScene("GameScene");
+        SceneManager.LoadScene("GameScene"); // replace with your actual scene
     }
 
     public void ExitGame()
@@ -91,66 +82,70 @@ public class MainMenu : MonoBehaviour
             buttonSound.Play();
         }
     }
-
-    // -------------------------
-    // Gold Button Styling
-    // -------------------------
-    private void StyleButtons()
-    {
-        Button[] buttons = FindObjectsOfType<Button>();
-        foreach (Button btn in buttons)
-        {
-            Text txt = btn.GetComponentInChildren<Text>();
-            if (txt != null)
-            {
-                txt.color = normalGold; // gold text
-                Outline outline = btn.gameObject.GetComponent<Outline>();
-                if (outline == null) outline = btn.gameObject.AddComponent<Outline>();
-                outline.effectColor = normalGold;
-                outline.effectDistance = new Vector2(2, -2);
-            }
-
-            // Add hover handler if not already
-            if (btn.gameObject.GetComponent<GoldButtonHover>() == null)
-            {
-                var hover = btn.gameObject.AddComponent<GoldButtonHover>();
-                hover.normalGold = normalGold;
-                hover.hoverGold = hoverGold;
-                hover.hoverScale = hoverScale;
-            }
-        }
-    }
 }
 
-// Handles hover scaling + glow
-public class GoldButtonHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+/// <summary>
+/// Handles hover/selection effects for gold buttons (▶ Play Game ◀ style).
+/// </summary>
+[RequireComponent(typeof(Button))]
+public class GoldButtonHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler
 {
     private Vector3 originalScale;
-    public Color normalGold;
-    public Color hoverGold;
+    public Color normalGold = new Color(1f, 0.84f, 0f); // #FFD700
+    public Color hoverGold = new Color(1f, 0.9f, 0.3f); // brighter gold
     public float hoverScale = 1.1f;
 
     private Text txt;
     private Outline outline;
+    private string baseText;
 
     private void Start()
     {
         originalScale = transform.localScale;
         txt = GetComponentInChildren<Text>();
         outline = GetComponent<Outline>();
+
+        if (txt != null)
+        {
+            baseText = txt.text; // save original label
+            txt.color = normalGold;
+        }
+
+        if (outline != null)
+            outline.effectColor = normalGold;
     }
 
     public void OnPointerEnter(PointerEventData eventData)
     {
         transform.localScale = originalScale * hoverScale;
-        if (txt != null) txt.color = hoverGold;
-        if (outline != null) outline.effectColor = hoverGold;
+        if (txt != null)
+        {
+            txt.color = hoverGold;
+            txt.text = "▶ " + baseText + " ◀";
+        }
+        if (outline != null)
+            outline.effectColor = hoverGold;
     }
 
     public void OnPointerExit(PointerEventData eventData)
     {
         transform.localScale = originalScale;
-        if (txt != null) txt.color = normalGold;
-        if (outline != null) outline.effectColor = normalGold;
+        if (txt != null)
+        {
+            txt.color = normalGold;
+            txt.text = baseText;
+        }
+        if (outline != null)
+            outline.effectColor = normalGold;
+    }
+
+    public void OnPointerDown(PointerEventData eventData)
+    {
+        transform.localScale = originalScale * 0.95f;
+    }
+
+    public void OnPointerUp(PointerEventData eventData)
+    {
+        transform.localScale = originalScale * hoverScale;
     }
 }
